@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora de Importación Total</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --alibaba-orange: #FF6A00; 
+            --alibaba-dark: #222222;
+            --bg-color: #F4F4F4;
+            --card-bg: #FFFFFF;
+            --border-color: #E6E8EB;
+            --text-muted: #666666;
+            --section-bg: #FDFDFD;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--alibaba-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .calculator-card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 450px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 25px;
+            border-top: 6px solid var(--alibaba-orange);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h2 { margin: 0; font-size: 20px; font-weight: 700; }
+        .header p { margin: 5px 0 0; color: var(--text-muted); font-size: 12px; }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--alibaba-orange);
+            margin: 20px 0 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #FFF0E5;
+            text-transform: uppercase;
+        }
+
+        .form-group { margin-bottom: 15px; }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        label {
+            display: block; font-size: 12px; font-weight: 600;
+            margin-bottom: 6px; color: var(--alibaba-dark);
+        }
+
+        input[type="number"], select {
+            width: 100%; padding: 12px; border: 1.5px solid var(--border-color);
+            border-radius: 8px; font-family: 'Montserrat', sans-serif;
+            font-size: 14px; box-sizing: border-box;
+            background-color: var(--section-bg); transition: all 0.3s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none; border-color: var(--alibaba-orange); background-color: #FFF;
+        }
+
+        .checkbox-group {
+            display: flex; align-items: center; gap: 10px;
+            background: #FFF9F5; padding: 12px; border-radius: 8px;
+            border: 1px dashed #FFD6B3; margin-top: 20px;
+        }
+
+        .checkbox-group input { width: 16px; height: 16px; accent-color: var(--alibaba-orange); }
+        .checkbox-group label { margin-bottom: 0; font-size: 13px; }
+
+        .btn-calculate {
+            width: 100%; background-color: var(--alibaba-orange); color: white;
+            border: none; padding: 15px; border-radius: 8px;
+            font-family: 'Montserrat', sans-serif; font-size: 15px;
+            font-weight: 700; cursor: pointer; margin-top: 10px; text-transform: uppercase;
+        }
+
+        .results {
+            margin-top: 25px; padding-top: 20px; border-top: 1.5px solid var(--border-color);
+            display: none; animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px; color: var(--text-muted); }
+        .result-row.subtotal { color: var(--alibaba-dark); font-weight: 600; background: var(--bg-color); padding: 8px; border-radius: 6px; margin-top: 5px; margin-bottom: 15px; }
+        .result-row.total { font-size: 18px; font-weight: 700; color: var(--alibaba-dark); margin-top: 15px; padding-top: 15px; border-top: 2px dashed var(--border-color); }
+        .currency { font-weight: 600; color: var(--alibaba-dark); }
+        .highlight { color: var(--alibaba-orange); font-weight: 700; }
+        .info-text { font-size: 10px; color: #888; margin-top: 4px; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="calculator-card">
+    <div class="header">
+        <h2>Calculadora de Importación</h2>
+        <p>Estructura de Costos: Aduana + Flete Internacional</p>
+    </div>
+
+    <!-- SECCIÓN 1: ADUANA -->
+    <div class="section-title">1. Impuestos y Nacionalización</div>
+    
+    <div class="form-group">
+        <label>Valor de la Carga (Base FOB/EXW)</label>
+        <input type="number" id="valorCarga" placeholder="Ej. 1500.00" min="0" step="0.01">
+    </div>
+
+    <div class="grid-2">
+        <div class="form-group">
+            <label>Ad Valorem (%)</label>
+            <input type="number" id="adValorem" placeholder="Ej. 12" min="1" max="40" step="0.1">
+        </div>
+        <div class="form-group checkbox-group" style="margin-top: 0; margin-bottom: 0;">
+            <input type="checkbox" id="aplicarIva">
+            <label for="aplicarIva">Incluir IVA (16%)</label>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: LOGÍSTICA Y FLETE -->
+    <div class="section-title">2. Cálculo de Flete</div>
+
+    <div class="grid-2">
+        <div class="form-group">
+            <label>Tipo de Envío</label>
+            <select id="tipoEnvio" onchange="cambiarModoEnvio()">
+                <option value="maritimo">Marítimo (CBM)</option>
+                <option value="aereo">Aéreo (Peso / Vol)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Cant. de Cajas</label>
+            <input type="number" id="cantidad" placeholder="Ej. 10" min="1" value="1">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Dimensiones por Caja (Centímetros)</label>
+        <div class="grid-3">
+            <input type="number" id="largo" placeholder="Largo" min="0">
+            <input type="number" id="ancho" placeholder="Ancho" min="0">
+            <input type="number" id="alto" placeholder="Alto" min="0">
+        </div>
+    </div>
+
+    <div class="grid-2" id="contenedorPesos" style="display: none;">
+        <div class="form-group">
+            <label>Peso Real Total (Kg)</label>
+            <input type="number" id="pesoReal" placeholder="Ej. 50" min="0" step="0.1">
+            <span class="info-text">Todas las cajas juntas</span>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label id="lblTarifa">Tarifa del Flete ($ por CBM)</label>
+        <input type="number" id="precioFlete" placeholder="Ej. 65.00" min="0" step="0.01">
+    </div>
+
+    <button class="btn-calculate" onclick="calcularTotal()">Calcular Importación</button>
+
+    <!-- RESULTADOS -->
+    <div class="results" id="resultados">
+        <!-- Detalle Aduana -->
+        <div class="result-row">
+            <span>Nacionalización (55%):</span>
+            <span class="currency" id="resNac">0.00</span>
+        </div>
+        <div class="result-row">
+            <span>Ad Valorem (<span id="lblAdValorem">0</span>%):</span>
+            <span class="currency" id="resAdVal">0.00</span>
+        </div>
+        <div class="result-row">
+            <span>Tarifa Aduanal (1%):</span>
+            <span class="currency" id="resAduana">0.00</span>
+        </div>
+        <div class="result-row" id="rowIva" style="display: none;">
+            <span>IVA (16%):</span>
+            <span class="currency" id="resIva">0.00</span>
+        </div>
+        <div class="result-row subtotal">
+            <span>Total Impuestos:</span>
+            <span class="currency" id="resTotalImpuestos">0.00</span>
+        </div>
+
+        <!-- Detalle Flete -->
+        <div id="resMaritimo" style="display: block;">
+            <div class="result-row">
+                <span>Volumen Calculado:</span>
+                <span class="highlight"><span id="resCbmTotal">0.00</span> CBM</span>
+            </div>
+        </div>
+        
+        <div id="resAereo" style="display: none;">
+            <div class="result-row">
+                <span>Peso Volumétrico:</span>
+                <span class="highlight"><span id="resPesoVol">0.00</span> Kg</span>
+            </div>
+            <div class="result-row">
+                <span>Peso Facturable (El Mayor):</span>
+                <span class="highlight"><span id="resPesoFacturable">0.00</span> Kg</span>
+            </div>
+        </div>
+
+        <div class="result-row subtotal">
+            <span>Total Flete:</span>
+            <span class="currency" id="resCostoFlete">0.00</span>
+        </div>
+
+        <!-- Gran Total -->
+        <div class="result-row total">
+            <span>GRAN TOTAL:</span>
+            <span class="highlight" id="resGranTotal">0.00</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    function cambiarModoEnvio() {
+        const tipo = document.getElementById('tipoEnvio').value;
+        const lblTarifa = document.getElementById('lblTarifa');
+        const contenedorPesos = document.getElementById('contenedorPesos');
+        const inputTarifa = document.getElementById('precioFlete');
+
+        if (tipo === 'maritimo') {
+            lblTarifa.textContent = 'Tarifa del Flete ($ por CBM)';
+            contenedorPesos.style.display = 'none';
+            inputTarifa.placeholder = "Ej. 65.00";
+        } else {
+            lblTarifa.textContent = 'Tarifa del Flete ($ por Kg)';
+            contenedorPesos.style.display = 'grid';
+            inputTarifa.placeholder = "Ej. 12.50";
+        }
+        document.getElementById('resultados').style.display = 'none'; // Ocultar resultados al cambiar
+    }
+
+    function calcularTotal() {
+        // --- 1. Variables de Aduana ---
+        const valorCarga = parseFloat(document.getElementById('valorCarga').value) || 0;
+        let adValoremPercent = parseFloat(document.getElementById('adValorem').value) || 0;
+        const aplicarIva = document.getElementById('aplicarIva').checked;
+
+        if (adValoremPercent < 1 && document.getElementById('adValorem').value !== "") adValoremPercent = 1;
+        if (adValoremPercent > 40) adValoremPercent = 40;
+        document.getElementById('lblAdValorem').textContent = adValoremPercent;
+
+        const nacionalizacion = valorCarga * 0.55;
+        const adValorem = valorCarga * (adValoremPercent / 100);
+        const aduanal = valorCarga * 0.01;
+        const iva = aplicarIva ? (valorCarga * 0.16) : 0;
+        const totalImpuestos = nacionalizacion + adValorem + aduanal + iva;
+
+        // --- 2. Variables de Flete ---
+        const tipoEnvio = document.getElementById('tipoEnvio').value;
+        const largo = parseFloat(document.getElementById('largo').value) || 0;
+        const ancho = parseFloat(document.getElementById('ancho').value) || 0;
+        const alto = parseFloat(document.getElementById('alto').value) || 0;
+        const cantidad = parseFloat(document.getElementById('cantidad').value) || 1;
+        const tarifaFlete = parseFloat(document.getElementById('precioFlete').value) || 0;
+        
+        let costoFlete = 0;
+
+        if (tipoEnvio === 'maritimo') {
+            // CBM: (L x A x A) / 1,000,000 * cantidad
+            const cbmTotal = ((largo * ancho * alto) / 1000000) * cantidad;
+            costoFlete = cbmTotal * tarifaFlete;
+            
+            document.getElementById('resCbmTotal').textContent = cbmTotal.toFixed(3);
+            document.getElementById('resMaritimo').style.display = 'block';
+            document.getElementById('resAereo').style.display = 'none';
+        } else {
+            // AÉREO: Peso Volumétrico (L x A x A / 6000) * cantidad
+            const pesoVolumetrico = ((largo * ancho * alto) / 6000) * cantidad;
+            const pesoReal = parseFloat(document.getElementById('pesoReal').value) || 0;
+            
+            // Peso Facturable: El mayor entre el real y el volumétrico
+            const pesoFacturable = Math.max(pesoReal, pesoVolumetrico);
+            costoFlete = pesoFacturable * tarifaFlete;
+
+            document.getElementById('resPesoVol').textContent = pesoVolumetrico.toFixed(2);
+            document.getElementById('resPesoFacturable').textContent = pesoFacturable.toFixed(2);
+            
+            document.getElementById('resMaritimo').style.display = 'none';
+            document.getElementById('resAereo').style.display = 'block';
+        }
+
+        // --- 3. Gran Total ---
+        const granTotal = valorCarga + totalImpuestos + costoFlete;
+
+        // --- Renderizado ---
+        const formatMoney = (num) => num.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+        document.getElementById('resNac').textContent = formatMoney(nacionalizacion);
+        document.getElementById('resAdVal').textContent = formatMoney(adValorem);
+        document.getElementById('resAduana').textContent = formatMoney(aduanal);
+        
+        if (aplicarIva) {
+            document.getElementById('resIva').textContent = formatMoney(iva);
+            document.getElementById('rowIva').style.display = 'flex';
+        } else {
+            document.getElementById('rowIva').style.display = 'none';
+        }
+
+        document.getElementById('resTotalImpuestos').textContent = formatMoney(totalImpuestos);
+        document.getElementById('resCostoFlete').textContent = formatMoney(costoFlete);
+        document.getElementById('resGranTotal').textContent = formatMoney(granTotal);
+        
+        document.getElementById('resultados').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
